@@ -57,15 +57,15 @@ function setLang(lang) {
   document.querySelectorAll('.lang-btn').forEach(b => {
     b.classList.toggle('active', b.textContent.toLowerCase() === lang);
   });
-  renderAllBlogPosts();
+  renderCurrentPosts(true);
 }
 
 const PAGE_SIZE = 100;
+let blogPostsCache = null;
 let filteredPosts = [];
 let renderedCount = 0;
 let isLoadingMore = false;
 let searchQuery = '';
-let fetchSeq = 0;
 
 async function fetchAllBlogPosts() {
   try {
@@ -78,11 +78,13 @@ async function fetchAllBlogPosts() {
   }
 }
 
-function getFilteredPosts(posts) {
-  if (!searchQuery) return posts || [];
+function getFilteredPosts() {
+  if (!searchQuery) return blogPostsCache || [];
   const q = searchQuery.toLowerCase();
-  return (posts || []).filter(p => p.name.toLowerCase().includes(q));
+  return (blogPostsCache || []).filter(p => p.name.toLowerCase().includes(q));
 }
+
+
 
 const resultsEl = document.getElementById('blog-results');
 const progressBarEl = document.getElementById('scroll-progress');
@@ -94,13 +96,13 @@ function updateProgress() {
   progressBarEl.style.width = pct + '%';
 }
 
-function renderCurrentPosts(reset, posts) {
+function renderCurrentPosts(reset) {
   const listEl = document.getElementById('blog-list');
   const loadingMoreEl = document.getElementById('blog-loading-more');
   const d = C[currentLang];
 
   if (reset) {
-    filteredPosts = getFilteredPosts(posts);
+    filteredPosts = getFilteredPosts();
     renderedCount = 0;
     listEl.innerHTML = '';
     if (resultsEl) resultsEl.scrollTop = 0;
@@ -146,20 +148,18 @@ function maybeLoadMore() {
 }
 
 async function renderAllBlogPosts() {
-  const seq = ++fetchSeq;
   const listEl = document.getElementById('blog-list');
-  const loadingMoreEl = document.getElementById('blog-loading-more');
   const d = C[currentLang];
   listEl.innerHTML = '<div class="blog-empty">' + d.loading + '</div>';
-  loadingMoreEl.style.display = 'none';
-  const posts = await fetchAllBlogPosts();
-  if (seq !== fetchSeq) return;
-  renderCurrentPosts(true, posts);
+  if (!blogPostsCache) {
+    blogPostsCache = await fetchAllBlogPosts();
+  }
+  renderCurrentPosts(true);
 }
 
 document.getElementById('search-input').addEventListener('input', (e) => {
   searchQuery = e.target.value;
-  renderAllBlogPosts();
+  renderCurrentPosts(true);
 });
 
 if (resultsEl) {
@@ -172,6 +172,7 @@ window.addEventListener('resize', updateProgress);
 window.addEventListener('load', updateProgress);
 
 setLang(detectInitialLang());
+renderAllBlogPosts();
 
 document.getElementById('footer-year').textContent = '© ' + new Date().getFullYear() + ' Ranekov';
 
