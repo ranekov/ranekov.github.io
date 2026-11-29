@@ -16,6 +16,7 @@ const C = {
     slinklabel: '// 04 — リンク', slinktitle: '相互リンク', linkDesc: '相互リンクしているサイトの一覧です。ぜひ覗いてみてください。', linkViewAll: 'リンク一覧を見る →',
     sblabel: '// 03 — ブログ', sbtitle: '最新の投稿', blogEmpty: 'まだ投稿はありません', blogViewAll: 'すべての投稿を見る →',
     s3label: '// 05 — コンタクト', s3title: '連絡先',
+    marshmallowLabel: 'マシュマロ', marshmallowValue: '匿名で質問を送る',
   },
   en: {
     sub: '// Welcome to Ranekov\'s Website',
@@ -34,6 +35,7 @@ const C = {
     slinklabel: '// 04 — Links', slinktitle: 'Link Exchange', linkDesc: 'Sites I exchange links with. Take a look at the friends of this site.', linkViewAll: 'View links →',
     sblabel: '// 03 — Blog', sbtitle: 'Latest posts', blogEmpty: 'No posts yet', blogViewAll: 'View all posts →',
     s3label: '// 05 — Contact', s3title: 'Get in touch',
+    marshmallowLabel: 'Marshmallow', marshmallowValue: 'Anonymous Q&A',
   },
   ru: {
     sub: '// Добро пожаловать на сайт Ranekov',
@@ -52,6 +54,7 @@ const C = {
     slinklabel: '// 04 — Ссылки', slinktitle: 'Обмен ссылками', linkDesc: 'Сайты, с которыми я обмениваюсь ссылками. Загляните к друзьям этого сайта.', linkViewAll: 'Смотреть ссылки →',
     sblabel: '// 03 — Блог', sbtitle: 'Последние посты', blogEmpty: 'Пока нет постов', blogViewAll: 'Смотреть все посты →',
     s3label: '// 05 — Контакт', s3title: 'Связаться',
+    marshmallowLabel: 'Marshmallow', marshmallowValue: 'Анонимные вопросы',
   }
 };
 
@@ -90,6 +93,8 @@ function setLang(lang) {
   document.getElementById('lvl-en').textContent = d.lvlEn;
   document.getElementById('sec3-label').textContent = d.s3label;
   document.getElementById('sec3-title').textContent = d.s3title;
+  document.getElementById('marshmallow-label').textContent = d.marshmallowLabel;
+  document.getElementById('marshmallow-value').textContent = d.marshmallowValue;
   document.getElementById('blog-nav-btn').textContent = d.blogNav;
   document.getElementById('link-nav-btn').textContent = d.linkNav;
   document.getElementById('seclink-label').textContent = d.slinklabel;
