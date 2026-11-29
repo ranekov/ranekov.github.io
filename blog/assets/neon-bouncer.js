@@ -136,24 +136,6 @@
     paddle.targetX = Math.min(Math.max(tx - paddle.w / 2, 0), W - paddle.w);
   }, { passive: false });
 
-  const btnLeft = document.getElementById('nb-btn-left');
-  const btnRight = document.getElementById('nb-btn-right');
-
-  function bindHoldButton(el, onDown) {
-    if (!el) return;
-    const start = e => { e.preventDefault(); onDown(true); };
-    const end = e => { e.preventDefault(); onDown(false); };
-    el.addEventListener('touchstart', start, { passive: false });
-    el.addEventListener('touchend', end, { passive: false });
-    el.addEventListener('touchcancel', end, { passive: false });
-    el.addEventListener('mousedown', start);
-    el.addEventListener('mouseup', end);
-    el.addEventListener('mouseleave', end);
-  }
-
-  bindHoldButton(btnLeft, held => { leftPressed = held; });
-  bindHoldButton(btnRight, held => { rightPressed = held; });
-
   let gameOver = false;
   let started = false;
 
