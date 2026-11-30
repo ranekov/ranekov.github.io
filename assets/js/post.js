@@ -14,6 +14,8 @@ const C = {
     nextLabel: '// 次へ',
     prevBtn: '前へ',
     nextBtn: '次へ',
+    tocLabel: '// 目次',
+    readTime: m => '読了目安 約 ' + m + ' 分',
   },
   en: {
     blog: 'Blog',
@@ -28,6 +30,8 @@ const C = {
     nextLabel: '// Next',
     prevBtn: 'Prev',
     nextBtn: 'Next',
+    tocLabel: '// Contents',
+    readTime: m => m + ' min read',
   },
   ru: {
     blog: 'Блог',
@@ -42,6 +46,8 @@ const C = {
     nextLabel: '// Далее',
     prevBtn: 'Назад',
     nextBtn: 'Далее',
+    tocLabel: '// Содержание',
+    readTime: m => '~' + m + ' мин чтения',
   }
 };
 
@@ -77,6 +83,76 @@ function setLang(lang) {
   renderPosts();
 }
 
+function calculateReadingMinutes() {
+  const contentEl = document.querySelector('.post-content');
+  if (!contentEl) return 1;
+  const clone = contentEl.cloneNode(true);
+  clone.querySelectorAll('script, style').forEach(el => el.remove());
+  const text = (clone.textContent || '').trim();
+  if (!text) return 1;
+  const cjkMatches = text.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff01-\uff60]/g);
+  const cjkCount = cjkMatches ? cjkMatches.length : 0;
+  const nonCjkText = text.replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff01-\uff60]/g, ' ');
+  const wordMatches = nonCjkText.match(/[A-Za-z0-9\u0400-\u04ff]+/g);
+  const wordCount = wordMatches ? wordMatches.length : 0;
+  const minutes = Math.ceil(cjkCount / 500 + wordCount / 220);
+  return Math.max(1, minutes);
+}
+
+const READING_MINUTES = calculateReadingMinutes();
+
+function buildToc() {
+  const contentEl = document.querySelector('.post-content');
+  const tocEl = document.getElementById('post-toc');
+  const listEl = document.getElementById('post-toc-list');
+  if (!contentEl || !tocEl || !listEl) return;
+
+  const headings = Array.from(contentEl.querySelectorAll('h1, h2, h3'))
+    .filter(h => (h.textContent || '').trim().length > 0);
+  if (!headings.length) return;
+
+  const levels = headings.map(h => parseInt(h.tagName.slice(1), 10));
+  const minLevel = Math.min.apply(null, levels);
+  const usedIds = new Set(Array.from(document.querySelectorAll('[id]')).map(el => el.id));
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  headings.forEach((h, idx) => {
+    if (!h.id) {
+      let id = 'toc-heading-' + idx;
+      while (usedIds.has(id)) id += '-';
+      h.id = id;
+      usedIds.add(id);
+    }
+    const level = Math.min(2, parseInt(h.tagName.slice(1), 10) - minLevel);
+    const li = document.createElement('li');
+    li.className = 'post-toc-item';
+    li.dataset.level = String(level);
+
+    const a = document.createElement('a');
+    a.className = 'post-toc-link';
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.trim();
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const nav = document.querySelector('nav');
+      const offset = (nav ? nav.offsetHeight : 0) + 20;
+      const targetTop = h.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: reducedMotion ? 'auto' : 'smooth'
+      });
+      if (history.replaceState) {
+        history.replaceState(null, '', '#' + h.id);
+      }
+    });
+
+    li.appendChild(a);
+    listEl.appendChild(li);
+  });
+
+  tocEl.hidden = false;
+}
+
 function applyLang() {
   const d = C[currentLang];
   document.documentElement.lang = currentLang;
@@ -85,6 +161,11 @@ function applyLang() {
   document.getElementById('page-label').textContent = d.pageLabel;
   document.getElementById('more-posts-label').textContent = d.morePostsLabel;
   document.getElementById('search-input').placeholder = d.searchPlaceholder;
+
+  const readTimeEl = document.getElementById('post-reading-time');
+  if (readTimeEl) readTimeEl.textContent = d.readTime(READING_MINUTES);
+  const tocLabelEl = document.getElementById('post-toc-label');
+  if (tocLabelEl) tocLabelEl.textContent = d.tocLabel;
 
   const prevLabelEl = document.getElementById('post-nav-prev-label');
   if (prevLabelEl) prevLabelEl.textContent = d.prevLabel;
@@ -170,6 +251,7 @@ document.getElementById('search-input').addEventListener('input', (e) => {
   renderPosts();
 });
 
+buildToc();
 applyLang();
 initMorePosts();
 
@@ -178,7 +260,9 @@ document.getElementById('footer-year').textContent = '© ' + new Date().getFullY
 (function() {
   const nav = document.querySelector('nav');
   function adjustNavOffset() {
-    document.body.style.paddingTop = nav.offsetHeight + 'px';
+    const h = nav.offsetHeight;
+    document.body.style.paddingTop = h + 'px';
+    document.documentElement.style.setProperty('--nav-height', h + 'px');
   }
   adjustNavOffset();
   window.addEventListener('resize', adjustNavOffset);
